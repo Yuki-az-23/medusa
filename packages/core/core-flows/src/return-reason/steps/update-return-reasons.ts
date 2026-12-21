@@ -7,6 +7,7 @@ import {
   Modules,
   getSelectsAndRelationsFromObjectArray,
   promiseAll,
+  buildUpdateRestoreData,
 } from "@medusajs/framework/utils"
 import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk"
 
@@ -27,7 +28,7 @@ type UpdateReturnReasonStepInput = {
 export const updateReturnReasonStepId = "update-return-reasons"
 /**
  * This step updates return reasons matching the specified filters.
- * 
+ *
  * @example
  * const data = updateReturnReasonsStep({
  *   selector: {
@@ -56,7 +57,10 @@ export const updateReturnReasonsStep = createStep(
       data.update
     )
 
-    return new StepResponse(reasons, prevReturnReasons)
+    return new StepResponse(
+      reasons,
+      prevReturnReasons.map((prev) => buildUpdateRestoreData(prev, data.update))
+    )
   },
   async (prevReturnReasons, { container }) => {
     if (!prevReturnReasons) {
@@ -66,13 +70,8 @@ export const updateReturnReasonsStep = createStep(
     const service = container.resolve<IOrderModuleService>(Modules.ORDER)
 
     await promiseAll(
-      prevReturnReasons.map((c) =>
-        service.updateReturnReasons(c.id, {
-          value: c.value,
-          label: c.label,
-          description: c.description,
-          metadata: c.metadata,
-        })
+      prevReturnReasons.map(({ id, ...data }) =>
+        service.updateReturnReasons(id, data as ReturnReasonUpdatableFields)
       )
     )
   }

@@ -2,7 +2,7 @@ import type {
   IProductModuleService,
   ProductTypes,
 } from "@medusajs/framework/types"
-import { Modules } from "@medusajs/framework/utils"
+import { Modules, withRestorableMetadata } from "@medusajs/framework/utils"
 import { createStep, StepResponse } from "@medusajs/framework/workflows-sdk"
 
 /**
@@ -45,7 +45,10 @@ export const updateProductOptionValuesStep = createStep(
       data.update
     )
 
-    return new StepResponse(productOptionValue, prevData)
+    return new StepResponse(
+      productOptionValue,
+      withRestorableMetadata(prevData, data.update)
+    )
   },
   async (prevData, { container }) => {
     if (!prevData) {

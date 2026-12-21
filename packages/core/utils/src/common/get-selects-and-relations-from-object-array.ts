@@ -1,7 +1,12 @@
 import { deduplicate } from "./deduplicate"
 import { isObject } from "./is-object"
 
-const KEYS_THAT_ARE_NOT_RELATIONS = ["metadata"]
+// JSON columns that are selected as a whole. Paths inside of them can't be selected
+const JSON_FIELDS = ["metadata"]
+
+// Raw big number values, for example `{ value: "10", precision: 20 }`
+const isRawBigNumber = (value: object) =>
+  "value" in value && "precision" in value
 
 export function getSelectsAndRelationsFromObjectArray(
   dataArray: object[],
@@ -20,7 +25,14 @@ export function getSelectsAndRelationsFromObjectArray(
 
   for (const data of dataArray) {
     for (const [key, value] of Object.entries(data)) {
-      if (isObject(value) && !objectFields?.includes(key)) {
+      const isField =
+        JSON_FIELDS.includes(key) ||
+        (isObject(value) &&
+          (objectFields?.includes(key) || isRawBigNumber(value)))
+
+      if (isField) {
+        selects.push(setKey(key, prefix))
+      } else if (isObject(value)) {
         const res = getSelectsAndRelationsFromObjectArray(
           [value],
           options,
@@ -28,10 +40,8 @@ export function getSelectsAndRelationsFromObjectArray(
         )
         selects.push(...res.selects)
 
-        if (!KEYS_THAT_ARE_NOT_RELATIONS.includes(key)) {
-          relations.push(setKey(key, prefix))
-          relations.push(...res.relations)
-        }
+        relations.push(setKey(key, prefix))
+        relations.push(...res.relations)
       } else if (Array.isArray(value)) {
         const res = getSelectsAndRelationsFromObjectArray(
           value,
@@ -40,10 +50,8 @@ export function getSelectsAndRelationsFromObjectArray(
         )
         selects.push(...res.selects)
 
-        if (!KEYS_THAT_ARE_NOT_RELATIONS.includes(key)) {
-          relations.push(setKey(key, prefix))
-          relations.push(...res.relations)
-        }
+        relations.push(setKey(key, prefix))
+        relations.push(...res.relations)
       } else {
         selects.push(setKey(key, prefix))
       }

@@ -2,7 +2,7 @@ import type {
   IUserModuleService,
   UpdateUserDTO,
 } from "@medusajs/framework/types"
-import { Modules } from "@medusajs/framework/utils"
+import { Modules, withRestorableMetadata } from "@medusajs/framework/utils"
 import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk"
 
 export const updateUsersStepId = "update-users-step"
@@ -31,7 +31,14 @@ export const updateUsersStep = createStep(
     })
 
     const users = await service.updateUsers(input)
-    return new StepResponse(users, originalUsers)
+    const updatesById = new Map(input.map((d) => [d.id, d]))
+
+    return new StepResponse(
+      users,
+      originalUsers.map((prev) =>
+        withRestorableMetadata(prev, updatesById.get(prev.id))
+      )
+    )
   },
   async (originalUsers, { container }) => {
     if (!originalUsers?.length) {

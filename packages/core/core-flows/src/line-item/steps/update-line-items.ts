@@ -1,12 +1,13 @@
 import {
   ICartModuleService,
+  UpdateLineItemDTO,
   UpdateLineItemWithSelectorDTO,
 } from "@medusajs/framework/types"
 import {
   Modules,
   getSelectsAndRelationsFromObjectArray,
   promiseAll,
-  removeUndefined,
+  buildUpdateRestoreData,
 } from "@medusajs/framework/utils"
 import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk"
 
@@ -14,7 +15,7 @@ export const updateLineItemsStepWithSelectorId =
   "update-line-items-with-selector"
 /**
  * This step updates line items.
- * 
+ *
  * @example
  * const data = updateLineItemsStepWithSelector({
  *   selector: {
@@ -41,7 +42,10 @@ export const updateLineItemsStepWithSelector = createStep(
 
     const items = await service.updateLineItems(input.selector, input.data)
 
-    return new StepResponse(items, itemsBefore)
+    return new StepResponse(
+      items,
+      itemsBefore.map((prev) => buildUpdateRestoreData(prev, input.data))
+    )
   },
   async (itemsBefore, { container }) => {
     if (!itemsBefore) {
@@ -51,18 +55,8 @@ export const updateLineItemsStepWithSelector = createStep(
     const service = container.resolve<ICartModuleService>(Modules.CART)
 
     await promiseAll(
-      itemsBefore.map(async (i) =>
-        service.updateLineItems(
-          i.id,
-          removeUndefined({
-            quantity: i.quantity,
-            title: i.title,
-            metadata: i.metadata,
-            unit_price: i.unit_price,
-            tax_lines: i.tax_lines,
-            adjustments: i.adjustments,
-          })
-        )
+      itemsBefore.map(({ id, ...data }) =>
+        service.updateLineItems(id, data as UpdateLineItemDTO)
       )
     )
   }

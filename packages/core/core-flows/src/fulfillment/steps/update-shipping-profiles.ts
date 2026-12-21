@@ -6,6 +6,7 @@ import {
 import {
   Modules,
   getSelectsAndRelationsFromObjectArray,
+  withRestorableMetadata,
 } from "@medusajs/framework/utils"
 import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk"
 
@@ -26,7 +27,7 @@ export type UpdateShippingProfilesStepInput = {
 export const updateShippingProfilesStepId = "update-shipping-profiles"
 /**
  * This step updates shipping profiles matching the specified filters.
- * 
+ *
  * @example
  * const data = updateShippingProfilesStep({
  *   selector: {
@@ -58,7 +59,10 @@ export const updateShippingProfilesStep = createStep(
       input.update
     )
 
-    return new StepResponse(profiles, prevData)
+    return new StepResponse(
+      profiles,
+      prevData.map((prev) => withRestorableMetadata(prev, input.update))
+    )
   },
   async (prevData, { container }) => {
     if (!prevData?.length) {

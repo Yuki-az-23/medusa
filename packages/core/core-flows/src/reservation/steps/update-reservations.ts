@@ -5,6 +5,7 @@ import type {
 import {
   convertItemResponseToUpdateRequest,
   getSelectsAndRelationsFromObjectArray,
+  withRestorableMetadata,
 } from "@medusajs/framework/utils"
 import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk"
 
@@ -73,8 +74,12 @@ export const updateReservationsStep = createStep(
       return await inventoryModuleService.updateReservationItems(data)
     })
 
+    const updatesById = new Map(data.map((d) => [d.id, d]))
+
     return new StepResponse(updatedReservations, {
-      dataBeforeUpdate,
+      dataBeforeUpdate: dataBeforeUpdate.map((prev) =>
+        withRestorableMetadata(prev, updatesById.get(prev.id))
+      ),
       selects,
       relations,
       inventoryItemIds,

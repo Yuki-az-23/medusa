@@ -2,10 +2,12 @@ import {
   FilterableSalesChannelProps,
   ISalesChannelModuleService,
   UpdateSalesChannelDTO,
+  UpsertSalesChannelDTO,
 } from "@medusajs/framework/types"
 import {
   Modules,
   getSelectsAndRelationsFromObjectArray,
+  buildUpdateRestoreData,
 } from "@medusajs/framework/utils"
 import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk"
 
@@ -26,7 +28,7 @@ export type UpdateSalesChannelsStepInput = {
 export const updateSalesChannelsStepId = "update-sales-channels"
 /**
  * This step updates sales channels matching the specified filters.
- * 
+ *
  * @example
  * const data = updateSalesChannelsStep({
  *   selector: {
@@ -58,7 +60,10 @@ export const updateSalesChannelsStep = createStep(
       data.update
     )
 
-    return new StepResponse(channels, prevData)
+    return new StepResponse(
+      channels,
+      prevData.map((prev) => buildUpdateRestoreData(prev, data.update))
+    )
   },
   async (prevData, { container }) => {
     if (!prevData?.length) {
@@ -69,14 +74,6 @@ export const updateSalesChannelsStep = createStep(
       Modules.SALES_CHANNEL
     )
 
-    await service.upsertSalesChannels(
-      prevData.map((r) => ({
-        id: r.id,
-        name: r.name,
-        description: r.description,
-        is_disabled: r.is_disabled,
-        metadata: r.metadata,
-      }))
-    )
+    await service.upsertSalesChannels(prevData as UpsertSalesChannelDTO[])
   }
 )

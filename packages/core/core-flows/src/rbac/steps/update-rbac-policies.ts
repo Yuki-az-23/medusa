@@ -1,6 +1,7 @@
 import {
   getSelectsAndRelationsFromObjectArray,
   Modules,
+  withRestorableMetadata,
 } from "@medusajs/framework/utils"
 import { createStep, StepResponse } from "@medusajs/framework/workflows-sdk"
 import {
@@ -60,7 +61,9 @@ export const updateRbacPoliciesStep = createStep(
     const updated = await service.updateRbacPolicies(updates)
 
     return new StepResponse(updated, {
-      prevData,
+      prevData: (prevData ?? []).map((prev) =>
+        withRestorableMetadata(prev, data.update)
+      ),
       updateKeys: Object.keys(data.update ?? {}),
     })
   },

@@ -6,6 +6,7 @@ import {
 import {
   Modules,
   getSelectsAndRelationsFromObjectArray,
+  buildUpdateRestoreData,
 } from "@medusajs/framework/utils"
 import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk"
 
@@ -26,7 +27,7 @@ export type UpdateOrdersStepInput = {
 export const updateOrdersStepId = "update-orders"
 /**
  * This step updates orders matching the specified filters.
- * 
+ *
  * @example
  * const data = updateOrdersStep({
  *   selector: {
@@ -53,7 +54,10 @@ export const updateOrdersStep = createStep(
 
     const orders = await service.updateOrders(data.selector, data.update)
 
-    return new StepResponse(orders, prevData)
+    return new StepResponse(
+      orders,
+      prevData.map((prev) => buildUpdateRestoreData(prev, data.update))
+    )
   },
   async (prevData, { container }) => {
     if (!prevData?.length) {

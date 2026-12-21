@@ -52,8 +52,13 @@ export const setAuthAppMetadataStep = createStep(
 
     const appMetadata = authIdentity.app_metadata || {}
 
-    // If the value is null, we are deleting the association with an actor
-    if (isDefined(appMetadata[key]) && data.value !== null) {
+    // If the value is null, we are deleting the association with an actor.
+    // A stored null means that the association was removed before, so it can be set again.
+    if (
+      isDefined(appMetadata[key]) &&
+      appMetadata[key] !== null &&
+      data.value !== null
+    ) {
       throw new Error(`Key ${key} already exists in app metadata`)
     }
 
@@ -89,7 +94,9 @@ export const setAuthAppMetadataStep = createStep(
     if (value === null) {
       appMetadata[key] = oldValue
     } else {
-      delete appMetadata[key]
+      // The module merges `app_metadata`, so a key that is only omitted would be kept.
+      // Setting it to null removes the association.
+      appMetadata[key] = null
     }
 
     await service.updateAuthIdentities({

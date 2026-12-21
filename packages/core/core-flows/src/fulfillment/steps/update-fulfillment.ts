@@ -5,13 +5,14 @@ import {
 import {
   Modules,
   getSelectsAndRelationsFromObjectArray,
+  withRestorableMetadata,
 } from "@medusajs/framework/utils"
 import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk"
 
 export const updateFulfillmentStepId = "update-fulfillment"
 /**
  * This step updates a fulfillment.
- * 
+ *
  * @example
  * const data = updateFulfillmentStep({
  *   id: "ful_123",
@@ -38,7 +39,7 @@ export const updateFulfillmentStep = createStep(
 
     const updated = await service.updateFulfillment(id, data)
 
-    return new StepResponse(updated, fulfillment)
+    return new StepResponse(updated, withRestorableMetadata(fulfillment, data))
   },
   async (fulfillment, { container }) => {
     if (!fulfillment) {

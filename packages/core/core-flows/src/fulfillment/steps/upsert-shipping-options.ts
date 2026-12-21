@@ -4,7 +4,12 @@ import {
   ShippingOptionDTO,
   UpsertShippingOptionDTO,
 } from "@medusajs/framework/types"
-import { arrayDifference, getSelectsAndRelationsFromObjectArray, Modules, } from "@medusajs/framework/utils"
+import {
+  arrayDifference,
+  getSelectsAndRelationsFromObjectArray,
+  Modules,
+  withRestorableMetadata,
+} from "@medusajs/framework/utils"
 import { createStep, StepResponse } from "@medusajs/framework/workflows-sdk"
 
 /**
@@ -61,20 +66,23 @@ export const upsertShippingOptionsStep = createStep(
 
     const upsertedShippingOptions: ShippingOptionDTO[] =
       await fulfillmentService.upsertShippingOptions(
-        input.map(inputItem => {
+        input.map((inputItem) => {
           const upsertShippingOption = inputItem as UpsertShippingOptionDTO
           if (inputItem.type_id) {
             upsertShippingOption.type = inputItem.type_id
           }
-          return upsertShippingOption;
+          return upsertShippingOption
         })
       )
 
     const upsertedShippingOptionIds = upsertedShippingOptions.map((s) => s.id)
 
     const updatedIds = toUpdate.map((s) => s.id)
+    const updatesById = new Map(toUpdate.map((s) => [s.id, s]))
     return new StepResponse(upsertedShippingOptions, {
-      updatedPreviousData: toUpdatePreviousData,
+      updatedPreviousData: toUpdatePreviousData.map((prev) =>
+        withRestorableMetadata(prev, updatesById.get(prev.id))
+      ),
       createdIds: arrayDifference(
         upsertedShippingOptionIds,
         updatedIds

@@ -1,6 +1,7 @@
 import {
   convertItemResponseToUpdateRequest,
   getSelectsAndRelationsFromObjectArray,
+  withRestorableMetadata,
 } from "@medusajs/framework/utils";
 import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk";
 import {
@@ -42,8 +43,12 @@ export const updateGiftCardsStep = createStep(
 
     const updatedGiftCards = await loyaltyModule.updateGiftCards(data);
 
+    const updatesById = new Map(data.map((d) => [d.id, d]));
+
     return new StepResponse(updatedGiftCards, {
-      dataBeforeUpdate,
+      dataBeforeUpdate: dataBeforeUpdate.map((prev) =>
+        withRestorableMetadata(prev, updatesById.get(prev.id))
+      ),
       selects,
       relations,
     });

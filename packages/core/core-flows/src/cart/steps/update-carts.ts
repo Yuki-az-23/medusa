@@ -7,6 +7,7 @@ import {
 import {
   Modules,
   getSelectsAndRelationsFromObjectArray,
+  withRestorableMetadata,
 } from "@medusajs/framework/utils"
 import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk"
 
@@ -78,9 +79,16 @@ export const updateCartsStep = createStep(
 
     const updatedCart = await cartModule.updateCarts(data)
 
+    const cartUpdatesById = new Map(data.map((d) => [d.id, d]))
+    const addressUpdatesById = new Map(addressesToUpdate.map((a) => [a.id, a]))
+
     return new StepResponse(updatedCart, {
-      cartsBeforeUpdate,
-      addressesBeforeUpdate,
+      cartsBeforeUpdate: cartsBeforeUpdate.map((prev) =>
+        withRestorableMetadata(prev, cartUpdatesById.get(prev.id))
+      ),
+      addressesBeforeUpdate: addressesBeforeUpdate.map((prev) =>
+        withRestorableMetadata(prev, addressUpdatesById.get(prev.id))
+      ),
     })
   },
   async (dataToCompensate, { container }) => {
@@ -92,14 +100,9 @@ export const updateCartsStep = createStep(
 
     const cartModule = container.resolve<ICartModuleService>(Modules.CART)
 
-    const addressesToUpdate: UpdateAddressDTO[] = []
-    for (const address of addressesBeforeUpdate) {
-      addressesToUpdate.push({
-        ...address,
-        metadata: address.metadata ?? undefined,
-      })
-    }
-    await cartModule.updateAddresses(addressesToUpdate)
+    await cartModule.updateAddresses(
+      addressesBeforeUpdate as UpdateAddressDTO[]
+    )
 
     const dataToUpdate: UpdateCartDTO[] = []
 

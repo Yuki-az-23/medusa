@@ -5,6 +5,7 @@ import {
 import {
   Modules,
   getSelectsAndRelationsFromObjectArray,
+  withRestorableMetadata,
 } from "@medusajs/framework/utils"
 import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk"
 
@@ -16,7 +17,7 @@ export type UpdateShippingMethodsStepInput = UpdateShippingMethodDTO[]
 export const updateShippingMethodsStepId = "update-shipping-methods-step"
 /**
  * This step updates a cart's shipping methods.
- * 
+ *
  * @example
  * const data = updateOrderShippingMethodsStep([
  *   {
@@ -42,7 +43,14 @@ export const updateShippingMethodsStep = createStep(
 
     const updatedItems = await cartModule.updateShippingMethods(data)
 
-    return new StepResponse(updatedItems, dataBeforeUpdate)
+    const updatesById = new Map(data.map((d) => [d.id, d]))
+
+    return new StepResponse(
+      updatedItems,
+      dataBeforeUpdate.map((prev) =>
+        withRestorableMetadata(prev, updatesById.get(prev.id))
+      )
+    )
   },
   async (dataBeforeUpdate, { container }) => {
     if (!dataBeforeUpdate?.length) {

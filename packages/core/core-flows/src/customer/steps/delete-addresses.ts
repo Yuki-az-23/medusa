@@ -30,6 +30,16 @@ export const deleteCustomerAddressesStep = createStep(
 
     const service = container.resolve<ICustomerModuleService>(Modules.CUSTOMER)
 
-    await service.createCustomerAddresses(prevAddresses)
+    // The snapshot includes the `customer` relation, which would be inserted as a
+    // new customer. The address is linked through `customer_id`.
+    await service.createCustomerAddresses(
+      prevAddresses.map((prevAddress) => {
+        const { customer: _, ...address } =
+          prevAddress as typeof prevAddress & {
+            customer?: unknown
+          }
+        return address
+      })
+    )
   }
 )

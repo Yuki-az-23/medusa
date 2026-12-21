@@ -6,6 +6,7 @@ import {
   Modules,
   getSelectsAndRelationsFromObjectArray,
   removeUndefined,
+  buildUpdateRestoreData,
 } from "@medusajs/framework/utils"
 import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk"
 
@@ -56,7 +57,14 @@ export const updateTaxRegionsStep = createStep(
 
     const taxRegions = await service.updateTaxRegions(updateData)
 
-    return new StepResponse(taxRegions, prevData)
+    const updatesById = new Map(updateData.map((d) => [d.id, d]))
+
+    return new StepResponse(
+      taxRegions,
+      prevData.map((prev) =>
+        buildUpdateRestoreData(prev, updatesById.get(prev.id) ?? {})
+      )
+    )
   },
   async (prevData, { container }) => {
     if (!prevData?.length) {
@@ -64,14 +72,6 @@ export const updateTaxRegionsStep = createStep(
     }
 
     const service = container.resolve<ITaxModuleService>(Modules.TAX)
-    const updateData = removeUndefined(
-      prevData.map((d) => ({
-        id: d.id,
-        province_code: d.province_code,
-        metadata: d.metadata,
-      }))
-    )
-
-    await service.updateTaxRegions(updateData)
+    await service.updateTaxRegions(prevData as UpdateTaxRegionDTO[])
   }
 )

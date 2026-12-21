@@ -6,6 +6,7 @@ import {
 import {
   Modules,
   getSelectsAndRelationsFromObjectArray,
+  withRestorableMetadata,
 } from "@medusajs/framework/utils"
 import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk"
 
@@ -68,7 +69,18 @@ export const updateLineItemsStep = createStep(
         )
       : []
 
-    return new StepResponse(updatedItems, itemsBeforeUpdate)
+    const updatesById = new Map(
+      items.map((item) =>
+        "data" in item ? [item.selector.id!, item.data] : [item.id!, item]
+      )
+    )
+
+    return new StepResponse(
+      updatedItems,
+      itemsBeforeUpdate.map((prev) =>
+        withRestorableMetadata(prev, updatesById.get(prev.id))
+      )
+    )
   },
   async (itemsBeforeUpdate, { container }) => {
     if (!itemsBeforeUpdate?.length) {

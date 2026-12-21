@@ -5,13 +5,14 @@ import {
 import {
   Modules,
   getSelectsAndRelationsFromObjectArray,
+  withRestorableMetadata,
 } from "@medusajs/framework/utils"
 import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk"
 
 export const updateServiceZonesStepId = "update-service-zones"
 /**
  * This step updates service zones matching the specified filters.
- * 
+ *
  * @example
  * const data = updateServiceZonesStep({
  *   selector: {
@@ -46,7 +47,10 @@ export const updateServiceZonesStep = createStep(
       input.update
     )
 
-    return new StepResponse(updatedServiceZones, prevData)
+    return new StepResponse(
+      updatedServiceZones,
+      prevData.map((prev) => withRestorableMetadata(prev, input.update))
+    )
   },
   async (prevData, { container }) => {
     if (!prevData?.length) {

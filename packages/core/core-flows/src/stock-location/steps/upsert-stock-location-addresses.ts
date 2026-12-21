@@ -5,6 +5,7 @@ import {
 import {
   getSelectsAndRelationsFromObjectArray,
   promiseAll,
+  withRestorableMetadata,
 } from "@medusajs/framework/utils"
 import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk"
 
@@ -13,7 +14,8 @@ import { Modules } from "@medusajs/framework/utils"
 /**
  * The data to upsert stock location addresses.
  */
-export type UpsertStockLocationAddressesStepInput = UpsertStockLocationAddressInput[]
+export type UpsertStockLocationAddressesStepInput =
+  UpsertStockLocationAddressInput[]
 
 export const upsertStockLocationAddressesStepId =
   "upsert-stock-location-addresses-step"
@@ -44,7 +46,14 @@ export const upsertStockLocationAddressesStep = createStep(
       (address) => !updateIds.includes(address.id)
     )
 
-    return new StepResponse(updatedAddresses, { dataToUpdate, dataToDelete })
+    const updatesById = new Map(input.map((i) => [i.id, i]))
+
+    return new StepResponse(updatedAddresses, {
+      dataToUpdate: dataToUpdate.map((prev) =>
+        withRestorableMetadata(prev, updatesById.get(prev.id))
+      ),
+      dataToDelete,
+    })
   },
   async (revertData, { container }) => {
     if (!revertData) {

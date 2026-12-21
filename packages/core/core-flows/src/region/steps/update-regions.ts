@@ -2,10 +2,12 @@ import {
   FilterableRegionProps,
   IRegionModuleService,
   UpdateRegionDTO,
+  UpsertRegionDTO,
 } from "@medusajs/framework/types"
 import {
   Modules,
   getSelectsAndRelationsFromObjectArray,
+  buildUpdateRestoreData,
 } from "@medusajs/framework/utils"
 import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk"
 
@@ -26,7 +28,7 @@ export type UpdateRegionsStepInput = {
 export const updateRegionsStepId = "update-region"
 /**
  * This step updates regions matching the specified filters.
- * 
+ *
  * @example
  * const data = updateRegionsStep({
  *   selector: {
@@ -57,7 +59,10 @@ export const updateRegionsStep = createStep(
 
     const regions = await service.updateRegions(data.selector, data.update)
 
-    return new StepResponse(regions, prevData)
+    return new StepResponse(
+      regions,
+      prevData.map((prev) => buildUpdateRestoreData(prev, data.update))
+    )
   },
   async (prevData, { container }) => {
     if (!prevData?.length) {
@@ -67,13 +72,13 @@ export const updateRegionsStep = createStep(
     const service = container.resolve<IRegionModuleService>(Modules.REGION)
 
     await service.upsertRegions(
-      prevData.map((r) => ({
-        id: r.id,
-        name: r.name,
-        currency_code: r.currency_code,
-        metadata: r.metadata,
-        countries: r.countries?.map((c) => c.iso_2),
-      }))
+      prevData.map(
+        ({ countries, ...region }) =>
+          ({
+            ...region,
+            ...(countries ? { countries: countries.map((c) => c.iso_2) } : {}),
+          }) as UpsertRegionDTO
+      )
     )
   }
 )

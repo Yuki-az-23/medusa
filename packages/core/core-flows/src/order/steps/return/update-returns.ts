@@ -2,6 +2,7 @@ import type { UpdateReturnDTO } from "@medusajs/framework/types"
 import {
   Modules,
   getSelectsAndRelationsFromObjectArray,
+  buildUpdateRestoreData,
 } from "@medusajs/framework/utils"
 import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk"
 
@@ -29,7 +30,14 @@ export const updateReturnsStep = createStep(
 
     const updated = await service.updateReturns(data)
 
-    return new StepResponse(updated, dataBeforeUpdate)
+    const updatesById = new Map(data.map((d) => [d.id, d]))
+
+    return new StepResponse(
+      updated,
+      dataBeforeUpdate.map((prev) =>
+        buildUpdateRestoreData(prev, updatesById.get(prev.id) ?? {})
+      )
+    )
   },
   async (dataBeforeUpdate, { container }) => {
     if (!dataBeforeUpdate?.length) {

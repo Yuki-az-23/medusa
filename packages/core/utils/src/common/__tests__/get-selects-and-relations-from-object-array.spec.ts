@@ -49,8 +49,7 @@ describe("getSelectsAndRelationsFromObjectArray", function () {
             "attr_object.attr_boolean",
             "attr_object.attr_null",
             "attr_object.attr_undefined",
-            "metadata.is_test",
-            "metadata.nested_object.deeply_nested",
+            "metadata",
             "attr_array.attr_object.attr_string",
             "attr_array.attr_object.attr_boolean",
             "attr_array.attr_object.attr_null",
@@ -69,5 +68,25 @@ describe("getSelectsAndRelationsFromObjectArray", function () {
         })
       ).toEqual(expectation.output)
     })
+  })
+
+  it("should select metadata as a whole, also in relations", function () {
+    expect(
+      getSelectsAndRelationsFromObjectArray([
+        { metadata: { a: 1 }, address: { metadata: { b: 1 } } },
+        { metadata: {} },
+      ])
+    ).toEqual({
+      selects: ["metadata", "address.metadata"],
+      relations: ["address"],
+    })
+  })
+
+  it("should treat raw big number values as fields and not relations", function () {
+    expect(
+      getSelectsAndRelationsFromObjectArray([
+        { amount: { value: "10", precision: 20 }, type: { value: "shirt" } },
+      ])
+    ).toEqual({ selects: ["amount", "type.value"], relations: ["type"] })
   })
 })

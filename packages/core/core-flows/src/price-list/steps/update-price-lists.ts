@@ -8,6 +8,7 @@ import {
   buildPriceListRules,
   convertItemResponseToUpdateRequest,
   getSelectsAndRelationsFromObjectArray,
+  withRestorableMetadata,
 } from "@medusajs/framework/utils"
 import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk"
 
@@ -46,8 +47,12 @@ export const updatePriceListsStep = createStep(
 
     const updatedPriceLists = await pricingModule.updatePriceLists(data)
 
+    const updatesById = new Map(data.map((d) => [d.id, d]))
+
     return new StepResponse(updatedPriceLists, {
-      dataBeforeUpdate,
+      dataBeforeUpdate: dataBeforeUpdate.map((prev) =>
+        withRestorableMetadata(prev, updatesById.get(prev.id))
+      ),
       selects,
       relations,
     })

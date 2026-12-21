@@ -6,6 +6,7 @@ import {
   MedusaError,
   Modules,
   getSelectsAndRelationsFromObjectArray,
+  withRestorableMetadata,
 } from "@medusajs/framework/utils"
 import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk"
 
@@ -85,7 +86,16 @@ export const updateProductVariantsStep = createStep(
       const productVariants = await service.upsertProductVariants(
         data.product_variants
       )
-      return new StepResponse(productVariants, prevData)
+      const updatesById = new Map(
+        data.product_variants.map((variant) => [variant.id, variant])
+      )
+
+      return new StepResponse(
+        productVariants,
+        prevData.map((prev) =>
+          withRestorableMetadata(prev, updatesById.get(prev.id))
+        )
+      )
     }
 
     const { selects, relations } = getSelectsAndRelationsFromObjectArray([
@@ -101,7 +111,10 @@ export const updateProductVariantsStep = createStep(
       data.selector,
       data.update
     )
-    return new StepResponse(productVariants, prevData)
+    return new StepResponse(
+      productVariants,
+      prevData.map((prev) => withRestorableMetadata(prev, data.update))
+    )
   },
   async (prevData, { container }) => {
     if (!prevData?.length) {

@@ -6,6 +6,7 @@ import {
   Modules,
   getSelectsAndRelationsFromObjectArray,
   promiseAll,
+  withRestorableMetadata,
 } from "@medusajs/framework/utils"
 import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk"
 
@@ -37,7 +38,14 @@ export const updateRefundReasonsStep = createStep(
 
     const reasons = await service.updateRefundReasons(data)
 
-    return new StepResponse(reasons, prevRefundReasons)
+    const updatesById = new Map(data.map((d) => [d.id, d]))
+
+    return new StepResponse(
+      reasons,
+      prevRefundReasons.map((prev) =>
+        withRestorableMetadata(prev, updatesById.get(prev.id))
+      )
+    )
   },
   async (previousData, { container }) => {
     if (!previousData) {

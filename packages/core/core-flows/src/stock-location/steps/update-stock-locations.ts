@@ -2,8 +2,12 @@ import {
   FilterableStockLocationProps,
   IStockLocationService,
   UpdateStockLocationInput,
+  UpsertStockLocationInput,
 } from "@medusajs/framework/types"
-import { getSelectsAndRelationsFromObjectArray } from "@medusajs/framework/utils"
+import {
+  getSelectsAndRelationsFromObjectArray,
+  buildUpdateRestoreData,
+} from "@medusajs/framework/utils"
 import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk"
 
 import { Modules } from "@medusajs/framework/utils"
@@ -25,7 +29,7 @@ interface StepInput {
 export const updateStockLocationsStepId = "update-stock-locations-step"
 /**
  * This step updates stock locations matching the specified filters.
- * 
+ *
  * @example
  * const data = updateStockLocationsStep({
  *   selector: {
@@ -60,7 +64,10 @@ export const updateStockLocationsStep = createStep(
         input.update
       )
 
-    return new StepResponse(updatedStockLocations, dataBeforeUpdate)
+    return new StepResponse(
+      updatedStockLocations,
+      dataBeforeUpdate.map((prev) => buildUpdateRestoreData(prev, input.update))
+    )
   },
   async (revertInput, { container }) => {
     if (!revertInput?.length) {
@@ -72,12 +79,7 @@ export const updateStockLocationsStep = createStep(
     )
 
     await stockLocationService.upsertStockLocations(
-      revertInput.map((item) => ({
-        id: item.id,
-        name: item.name,
-        ...(item.metadata ? { metadata: item.metadata } : {}),
-        ...(item.address ? { address: item.address } : {}),
-      }))
+      revertInput as UpsertStockLocationInput[]
     )
   }
 )

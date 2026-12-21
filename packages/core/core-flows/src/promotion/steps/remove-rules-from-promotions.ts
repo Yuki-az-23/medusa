@@ -10,7 +10,7 @@ import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk"
 export const removeRulesFromPromotionsStepId = "remove-rules-from-promotions"
 /**
  * This step removes rules from a promotion.
- * 
+ *
  * @example
  * const data = removeRulesFromPromotionsStep({
  *   rule_type: RuleType.RULES,
@@ -92,7 +92,7 @@ export const removeRulesFromPromotionsStep = createStep(
       (await promotionModule.addPromotionBuyRules(id, buyRulesToCreate))
 
     targetRulesToCreate.length &&
-      (await promotionModule.addPromotionBuyRules(id, targetRulesToCreate))
+      (await promotionModule.addPromotionTargetRules(id, targetRulesToCreate))
   }
 )
 

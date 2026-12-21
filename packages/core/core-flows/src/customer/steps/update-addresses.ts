@@ -7,6 +7,7 @@ import {
   Modules,
   getSelectsAndRelationsFromObjectArray,
   promiseAll,
+  withRestorableMetadata,
 } from "@medusajs/framework/utils"
 import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk"
 
@@ -27,7 +28,7 @@ export type UpdateCustomerAddresseStepInput = {
 export const updateCustomerAddresseStepId = "update-customer-addresses"
 /**
  * This step updates one or more customer addresses.
- * 
+ *
  * @example
  * const data = updateCustomerAddressesStep({
  *   selector: {
@@ -56,7 +57,10 @@ export const updateCustomerAddressesStep = createStep(
       data.update
     )
 
-    return new StepResponse(customerAddresses, prevCustomers)
+    return new StepResponse(
+      customerAddresses,
+      prevCustomers.map((prev) => withRestorableMetadata(prev, data.update))
+    )
   },
   async (prevCustomerAddresses, { container }) => {
     if (!prevCustomerAddresses) {

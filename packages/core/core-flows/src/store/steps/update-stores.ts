@@ -2,6 +2,7 @@ import {
   FilterableStoreProps,
   IStoreModuleService,
   UpdateStoreDTO,
+  UpsertStoreDTO,
 } from "@medusajs/framework/types"
 import {
   Modules,
@@ -26,7 +27,7 @@ export type UpdateStoresStepInput = {
 export const updateStoresStepId = "update-stores"
 /**
  * This step updates stores matching the specified filters.
- * 
+ *
  * @example
  * const data = updateStoresStep({
  *   selector: {
@@ -61,11 +62,6 @@ export const updateStoresStep = createStep(
 
     const service = container.resolve<IStoreModuleService>(Modules.STORE)
 
-    await service.upsertStores(
-      prevData.map((r) => ({
-        ...r,
-        metadata: r.metadata || undefined,
-      }))
-    )
+    await service.upsertStores(prevData as UpsertStoreDTO[])
   }
 )

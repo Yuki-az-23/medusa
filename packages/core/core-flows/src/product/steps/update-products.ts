@@ -4,11 +4,10 @@ import type {
 } from "@medusajs/framework/types"
 import {
   arrayDifference,
-  isObject,
-  isPresent,
   MedusaError,
   Modules,
   getSelectsAndRelationsFromObjectArray,
+  withRestorableMetadata,
 } from "@medusajs/framework/utils"
 import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk"
 
@@ -35,7 +34,6 @@ export type UpdateProductsStepInput =
 
 // Keep only the fields the update sets, so unrelated references loaded with
 // the product (e.g. `type` next to `type_id`) don't override the restored values.
-// Metadata is merged on update, so keys the update added are cleared with "".
 function buildRestoreData(
   product: ProductTypes.ProductDTO,
   update: ProductTypes.UpdateProductDTO
@@ -51,17 +49,7 @@ function buildRestoreData(
     }
   }
 
-  if (isPresent(restoreData.metadata) && isObject(update.metadata)) {
-    const metadata = { ...restoreData.metadata }
-    for (const key of Object.keys(update.metadata)) {
-      if (!(key in metadata)) {
-        metadata[key] = ""
-      }
-    }
-    restoreData.metadata = metadata
-  }
-
-  return restoreData as ProductTypes.ProductDTO
+  return withRestorableMetadata(restoreData, update) as ProductTypes.ProductDTO
 }
 
 export const updateProductsStepId = "update-products"

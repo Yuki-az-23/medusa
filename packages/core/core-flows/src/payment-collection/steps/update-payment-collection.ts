@@ -2,11 +2,13 @@ import {
   FilterablePaymentCollectionProps,
   IPaymentModuleService,
   PaymentCollectionUpdatableFields,
+  UpsertPaymentCollectionDTO,
 } from "@medusajs/framework/types"
 import {
   Modules,
   getSelectsAndRelationsFromObjectArray,
   isPresent,
+  buildUpdateRestoreData,
 } from "@medusajs/framework/utils"
 import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk"
 
@@ -27,7 +29,7 @@ export interface UpdatePaymentCollectionStepInput {
 export const updatePaymentCollectionStepId = "update-payment-collection"
 /**
  * This step updates payment collections matching the specified filters.
- * 
+ *
  * @example
  * const data = updatePaymentCollectionStep({
  *   selector: {
@@ -49,9 +51,10 @@ export const updatePaymentCollectionStep = createStep(
       Modules.PAYMENT
     )
 
-    const { selects, relations } = getSelectsAndRelationsFromObjectArray([
-      data.update,
-    ])
+    const { selects, relations } = getSelectsAndRelationsFromObjectArray(
+      [data.update],
+      { objectFields: ["amount"] }
+    )
 
     const prevData = await paymentModuleService.listPaymentCollections(
       data.selector,
@@ -66,7 +69,10 @@ export const updatePaymentCollectionStep = createStep(
       data.update
     )
 
-    return new StepResponse(updated, prevData)
+    return new StepResponse(
+      updated,
+      prevData.map((prev) => buildUpdateRestoreData(prev, data.update))
+    )
   },
   async (prevData, { container }) => {
     if (!prevData?.length) {
@@ -77,12 +83,7 @@ export const updatePaymentCollectionStep = createStep(
     )
 
     await paymentModuleService.upsertPaymentCollections(
-      prevData.map((pc) => ({
-        id: pc.id,
-        amount: pc.amount,
-        currency_code: pc.currency_code,
-        metadata: pc.metadata,
-      }))
+      prevData as UpsertPaymentCollectionDTO[]
     )
   }
 )
