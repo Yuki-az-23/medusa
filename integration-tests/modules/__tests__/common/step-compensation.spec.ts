@@ -48,6 +48,13 @@ type Case = {
 
 const address = { address_1: "Main St 1", country_code: "dk" }
 
+const label = (number: string) => ({
+  id: `fulla_${number}`,
+  tracking_number: number,
+  tracking_url: `https://track.test/${number}`,
+  label_url: `https://label.test/${number}`,
+})
+
 const cases: Case[] = [
   {
     name: "customers",
@@ -751,7 +758,54 @@ const cases: Case[] = [
       { location_id: "other" },
       { packed_at: new Date("2026-02-02") },
       { delivered_at: new Date("2026-02-02") },
+      { data: { k: "changed" } },
     ],
+  },
+  {
+    name: "fulfillment-labels",
+    step: coreFlows.updateFulfillmentStep,
+    module: Modules.FULFILLMENT,
+    seed: async (s) => {
+      const { id } = await s.createFulfillment({
+        location_id: "loc",
+        provider_id: "manual_test-provider",
+        delivery_address: address,
+        items: [{ title: "Item", sku: "sku", quantity: 1, barcode: "123" }],
+        order: {},
+      })
+      return await s.updateFulfillment(id, {
+        labels: [label("1"), label("2")],
+      })
+    },
+    retrieve: "retrieveFulfillment",
+    config: { relations: ["labels"] },
+    input: (id, update) => ({ id, ...update }),
+    updates: [
+      { labels: [{ id: "fulla_1" }, { id: "fulla_2" }, label("3")] },
+      { labels: [{ id: "fulla_1" }] },
+      { labels: [{ id: "fulla_1", tracking_number: "x" }, { id: "fulla_2" }] },
+      { labels: [label("3")] },
+      { labels: [] },
+    ],
+    hasMetadata: false,
+  },
+  {
+    name: "fulfillment-without-labels",
+    step: coreFlows.updateFulfillmentStep,
+    module: Modules.FULFILLMENT,
+    seed: (s) =>
+      s.createFulfillment({
+        location_id: "loc",
+        provider_id: "manual_test-provider",
+        delivery_address: address,
+        items: [{ title: "Item", sku: "sku", quantity: 1, barcode: "123" }],
+        order: {},
+      }),
+    retrieve: "retrieveFulfillment",
+    config: { relations: ["labels"] },
+    input: (id, update) => ({ id, ...update }),
+    updates: [{ labels: [label("1")] }],
+    hasMetadata: false,
   },
   {
     name: "return-items",
@@ -847,6 +901,9 @@ medusaIntegrationTestRunner({
             // The countries of a region are returned in no particular order
             if (key === "countries") {
               return value.map((country: any) => country.iso_2).sort()
+            }
+            if (key === "labels") {
+              return [...value].sort((a, b) => a.id.localeCompare(b.id))
             }
             return value
           })

@@ -63,6 +63,7 @@ Stores, product categories, product options, and `upsertTaxRates` _replace_ meta
 | [17299](https://github.com/medusajs/medusa/issues/17299) deleted customer addresses are not restored                   | Fixed                                                                                                   |
 | [18211](https://github.com/medusajs/medusa/issues/18211) `app_metadata` keeps the actor key                            | Fixed, with the approach approved in upstream PR [18221](https://github.com/medusajs/medusa/pull/18221) |
 | Claim, exchange, and return updates crash on rollback                                                                  | Fixed, no matching issue title found                                                                    |
+| Rolling back a fulfillment update crashes if it removed a label, and never restores `data`                             | Fixed, no matching issue title found                                                                    |
 | Removed target rules are restored as buy rules                                                                         | Fixed, no matching issue title found                                                                    |
 
 ## Not fixed: rollback issues with a different cause
@@ -80,6 +81,5 @@ These need their own change. Several affect how payments are handled or how ever
 
 ## Known limits
 
-- Other JSON columns that are merged on update, such as an order change action's `details`, still keep added keys. They have no way to delete a key ([17502](https://github.com/medusajs/medusa/issues/17502)).
+- Other JSON columns that are merged on update, such as an order change action's `details` or a fulfillment's `data`, still keep added keys. They have no way to delete a key ([17502](https://github.com/medusajs/medusa/issues/17502)).
 - After an `app_metadata` rollback the key is `null` rather than absent, for the same reason.
-- Rolling back a fulfillment update still doesn't revert its related records, such as labels. The step has a `TODO` for this that predates the fix, and the new test doesn't cover it.

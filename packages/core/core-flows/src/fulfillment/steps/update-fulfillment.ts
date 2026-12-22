@@ -1,13 +1,24 @@
 import {
+  FulfillmentTypes,
   FulfillmentWorkflow,
   IFulfillmentModuleService,
 } from "@medusajs/framework/types"
 import {
   Modules,
+  buildUpdateRestoreData,
   getSelectsAndRelationsFromObjectArray,
-  withRestorableMetadata,
 } from "@medusajs/framework/utils"
 import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk"
+
+// Updating the labels deletes the ones that aren't in the update, so restoring them
+// requires all of their fields, not only the updated ones.
+const labelFields = [
+  "labels.id",
+  "labels.tracking_number",
+  "labels.tracking_url",
+  "labels.label_url",
+  "labels.created_at",
+]
 
 export const updateFulfillmentStepId = "update-fulfillment"
 /**
@@ -22,7 +33,8 @@ export const updateFulfillmentStepId = "update-fulfillment"
 export const updateFulfillmentStep = createStep(
   updateFulfillmentStepId,
   async (
-    input: FulfillmentWorkflow.UpdateFulfillmentWorkflowInput,
+    input: FulfillmentWorkflow.UpdateFulfillmentWorkflowInput &
+      Pick<FulfillmentTypes.UpdateFulfillmentDTO, "labels">,
     { container }
   ) => {
     const { id, ...data } = input
@@ -31,7 +43,17 @@ export const updateFulfillmentStep = createStep(
       Modules.FULFILLMENT
     )
 
-    const { selects, relations } = getSelectsAndRelationsFromObjectArray([data])
+    const { labels, ...fields } = data
+    const { selects, relations } = getSelectsAndRelationsFromObjectArray(
+      [fields],
+      { objectFields: ["data"], requiredFields: ["id"] }
+    )
+
+    if (labels) {
+      selects.push(...labelFields)
+      relations.push("labels")
+    }
+
     const fulfillment = await service.retrieveFulfillment(id, {
       select: selects,
       relations,
@@ -39,7 +61,7 @@ export const updateFulfillmentStep = createStep(
 
     const updated = await service.updateFulfillment(id, data)
 
-    return new StepResponse(updated, withRestorableMetadata(fulfillment, data))
+    return new StepResponse(updated, buildUpdateRestoreData(fulfillment, data))
   },
   async (fulfillment, { container }) => {
     if (!fulfillment) {
@@ -51,8 +73,6 @@ export const updateFulfillmentStep = createStep(
     )
     const { id, ...data } = fulfillment
 
-    // TODO: this does not revert the relationships that are created in invoke step
-    // There should be a consistent way to handle across workflows
     await service.updateFulfillment(id, data)
   }
 )
