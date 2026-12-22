@@ -82,4 +82,4 @@ These need their own change. Several affect how payments are handled or how ever
 
 - Other JSON columns that are merged on update, such as an order change action's `details`, still keep added keys. They have no way to delete a key ([17502](https://github.com/medusajs/medusa/issues/17502)).
 - After an `app_metadata` rollback the key is `null` rather than absent, for the same reason.
-- The RBAC, fulfillment, return item, and gift card steps were changed in the same way but aren't in the new test.
+- Rolling back a fulfillment update still doesn't revert its related records, such as labels. The step has a `TODO` for this that predates the fix, and the new test doesn't cover it.

@@ -2,7 +2,9 @@ import * as coreFlows from "@medusajs/core-flows"
 // These steps are not exported from the package
 import { updateOrderClaimsStep } from "../../../../packages/core/core-flows/dist/order/steps/claim/update-order-claims"
 import { updateOrderExchangesStep } from "../../../../packages/core/core-flows/dist/order/steps/exchange/update-order-exchanges"
+import { updateRbacRolePoliciesStep } from "../../../../packages/core/core-flows/dist/rbac/steps/update-rbac-role-policies"
 import { upsertStockLocationAddressesStep } from "../../../../packages/core/core-flows/dist/stock-location/steps/upsert-stock-location-addresses"
+import { updateGiftCardsStep } from "@medusajs/loyalty-plugin/workflows"
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
 import { Modules } from "@medusajs/utils"
 import {
@@ -673,6 +675,136 @@ const cases: Case[] = [
     retrieve: "retrieveShippingMethod",
     input: "array",
     updates: [{ name: "Other" }, { amount: 20 }],
+  },
+  {
+    name: "rbac-roles",
+    step: coreFlows.updateRbacRolesStep,
+    module: Modules.RBAC,
+    seed: (s, metadata) =>
+      s.createRbacRoles({ name: "Editor", description: "Before", metadata }),
+    retrieve: "retrieveRbacRole",
+    input: "selector",
+    updates: [{ name: "Other" }, { description: "Other" }],
+  },
+  {
+    name: "rbac-policies",
+    step: coreFlows.updateRbacPoliciesStep,
+    module: Modules.RBAC,
+    seed: (s, metadata) =>
+      s.createRbacPolicies({
+        key: "brand:read",
+        resource: "brand",
+        operation: "read",
+        name: "Read brands",
+        description: "Before",
+        metadata,
+      }),
+    retrieve: "retrieveRbacPolicy",
+    input: "selector",
+    updates: [{ name: "Other" }, { operation: "UPDATE" }],
+  },
+  {
+    name: "rbac-role-policies",
+    step: updateRbacRolePoliciesStep,
+    module: Modules.RBAC,
+    seed: async (s, metadata) => {
+      const role = await s.createRbacRoles({ name: "Editor" })
+      const [policy] = await s.createRbacPolicies([
+        { key: "brand:read", resource: "brand", operation: "read" },
+        {
+          id: "rpol_other",
+          key: "brand:update",
+          resource: "brand",
+          operation: "update",
+        },
+      ])
+      return await s.createRbacRolePolicies({
+        role_id: role.id,
+        policy_id: policy.id,
+        metadata,
+      })
+    },
+    retrieve: "retrieveRbacRolePolicy",
+    input: "selector",
+    updates: [{ policy_id: "rpol_other" }],
+  },
+  {
+    name: "fulfillments",
+    step: coreFlows.updateFulfillmentStep,
+    module: Modules.FULFILLMENT,
+    seed: (s, metadata) =>
+      s.createFulfillment({
+        location_id: "loc",
+        provider_id: "manual_test-provider",
+        packed_at: new Date("2026-01-01"),
+        data: { k: "v" },
+        delivery_address: address,
+        items: [{ title: "Item", sku: "sku", quantity: 1, barcode: "123" }],
+        labels: [],
+        order: {},
+        metadata,
+      }),
+    retrieve: "retrieveFulfillment",
+    config: { relations: ["items", "labels", "delivery_address"] },
+    input: (id, update) => ({ id, ...update }),
+    updates: [
+      { location_id: "other" },
+      { packed_at: new Date("2026-02-02") },
+      { delivered_at: new Date("2026-02-02") },
+    ],
+  },
+  {
+    name: "return-items",
+    step: coreFlows.updateReturnItemsStep,
+    module: Modules.ORDER,
+    seed: async (s, metadata) => {
+      const order = await s.createOrders({
+        currency_code: "usd",
+        items: [{ title: "Item", quantity: 3, unit_price: 10 }],
+      })
+      const orderReturn = await s.createReturns({ order_id: order.id })
+      await s.createReturnReasons({
+        id: "rr_other",
+        value: "other",
+        label: "Other",
+      })
+      return await s.createReturnItems({
+        return_id: orderReturn.id,
+        item_id: order.items[0].id,
+        quantity: 1,
+        note: "Before",
+        metadata,
+      })
+    },
+    retrieve: "retrieveReturnItem",
+    input: "array",
+    updates: [
+      { quantity: 2 },
+      { received_quantity: 1 },
+      { note: "Other" },
+      { reason_id: "rr_other" },
+    ],
+  },
+  {
+    name: "gift-cards",
+    step: updateGiftCardsStep,
+    module: "loyalty",
+    seed: (s, metadata) =>
+      s.createGiftCards({
+        code: "GIFT",
+        value: 100,
+        currency_code: "usd",
+        note: "Before",
+        metadata,
+      }),
+    retrieve: "retrieveGiftCard",
+    input: "array",
+    updates: [
+      { status: "redeemed" },
+      { value: 50 },
+      { note: "Other" },
+      { expires_at: new Date("2030-01-01") },
+    ],
   },
 ]
 
